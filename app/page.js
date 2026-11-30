@@ -102,19 +102,21 @@ function Painel({ usuario, aoSair }) {
     else setErro(e.message);
   }, [aoSair]);
 
+  // só baixa tudo de novo quando os dados mudaram (o servidor compara a "versão")
+  const versao = useRef("");
   const carregar = useCallback(async () => {
     try {
-      const j = await api("/api/dados");
-      setLinhas(j.linhas);
+      const j = await api(`/api/dados${versao.current ? `?versao=${versao.current}` : ""}`);
+      if (!j.naoMudou) { setLinhas(j.linhas); versao.current = j.versao || ""; }
       setAtivos(j.ativos || []);
       setErro("");
     } catch (e) { tratarErro(e); }
   }, [tratarErro]);
 
-  // atualiza sozinho: a cada 20s (aba visível) e ao voltar para a aba
+  // atualiza sozinho: a cada 1 min (só com a aba visível) e ao voltar para a aba
   useEffect(() => {
     carregar();
-    const t = setInterval(() => { if (!document.hidden) carregar(); }, 20000);
+    const t = setInterval(() => { if (!document.hidden) carregar(); }, 60000);
     const voltar = () => { if (!document.hidden) carregar(); };
     document.addEventListener("visibilitychange", voltar);
     window.addEventListener("focus", voltar);
